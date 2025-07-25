@@ -1,0 +1,38 @@
+{
+  "name": "@fluora/agentkit-example",
+  "description": "CDP Agentkit integration with FLuora example",
+  "version": "1.0.0",
+  "private": true,
+  "author": "Fluora Team",
+  "scripts": {
+    "start": "NODE_OPTIONS='--no-warnings' ts-node ./src/index.ts",
+    "dev": "nodemon ./src/index.ts",
+    "lint": "eslint ./src/**/*.ts",
+    "lint:fix": "eslint ./src/**/*.ts --fix",
+    "format": "prettier --write \"**/*.{ts,js,cjs,json,md}\"",
+    "format:check": "prettier -c .prettierrc --check \"**/*.{ts,js,cjs,json,md}\""
+  },
+  "dependencies": {
+    "@coinbase/agentkit": "^0.9.0",
+    "@coinbase/agentkit-langchain": "^0.3.0",
+    "@fluora/core": "file:fluora-core-0.1.0.tgz",
+    "@langchain/anthropic": "^0.3.24",
+    "@langchain/core": "^0.3.19",
+    "@langchain/langgraph": "^0.2.21",
+    "dotenv": "^16.6.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.31.0",
+    "@typescript-eslint/eslint-plugin": "^8.38.0",
+    "@typescript-eslint/parser": "^8.38.0",
+    "eslint": "^9.31.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.3",
+    "globals": "^16.3.0",
+    "nodemon": "^3.1.0",
+    "prettier": "^3.6.2",
+    "ts-node": "^10.9.2",
+    "typescript-eslint": "^8.38.0"
+  }
+}
