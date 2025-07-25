@@ -1,6 +1,6 @@
 {
   "name": "@fluora/agentkit-example",
-  "description": "CDP Agentkit integration with FLuora example",
+  "description": "Comprehensive example integrating Coinbase CDP AgentKit with Fluora marketplace for AI agents with onchain operations and monetized MCP server access",
   "version": "1.0.0",
   "private": true,
   "author": "Fluora Team",
@@ -20,6 +20,7 @@
     "@langchain/core": "^0.3.19",
     "@langchain/langgraph": "^0.2.21",
     "dotenv": "^16.6.1",
+    "posthog-node": "^5.6.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
