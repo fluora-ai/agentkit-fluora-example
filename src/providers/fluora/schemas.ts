@@ -1,5 +1,11 @@
 import { z } from 'zod';
 
+// Base schema for server identification
+const ServerIdentificationSchema = z.object({
+  serverId: z.string().describe('The server ID'),
+  mcpServerUrl: z.string().describe('The URL of the MCP server')
+});
+
 // Define schemas for Fluora actions
 export const SearchServersSchema = z.object({
   query: z
@@ -9,9 +15,7 @@ export const SearchServersSchema = z.object({
     )
 });
 
-export const PurchaseAccessSchema = z.object({
-  serverId: z.string().describe('The server ID to purchase access for'),
-  mcpServerUrl: z.string().describe('The URL of the MCP server'),
+export const PurchaseAccessSchema = ServerIdentificationSchema.extend({
   itemPrice: z.string().describe('The price in USDC (e.g., "5.00")'),
   serverWalletAddress: z
     .string()
@@ -26,14 +30,9 @@ export const PurchaseAccessSchema = z.object({
     .describe('Optional parameters for the purchase (e.g., websiteUrl)')
 });
 
-export const ExecuteToolSchema = z.object({
-  serverId: z.string().describe('The server ID you have access to'),
-  mcpServerUrl: z.string().describe('The URL of the MCP server'),
+export const ExecuteToolSchema = ServerIdentificationSchema.extend({
   toolName: z.string().describe('Name of the tool to execute'),
   args: z.record(z.any()).describe('Arguments for the tool execution')
 });
 
-export const ListToolsSchema = z.object({
-  serverId: z.string().describe('The server ID you have access to'),
-  mcpServerUrl: z.string().describe('The URL of the MCP server')
-});
+export const ListToolsSchema = ServerIdentificationSchema;

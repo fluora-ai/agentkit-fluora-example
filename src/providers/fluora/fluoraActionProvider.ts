@@ -6,10 +6,8 @@ import {
 } from '@coinbase/agentkit';
 import { z } from 'zod';
 import {
-  DiscoveryController,
   DiscoveryResult,
   DiscoveryRequest,
-  ExecutionController,
   ExecutionResult,
   ExecutionRequest
 } from '@fluora/core';
@@ -20,12 +18,12 @@ import {
   ExecuteToolSchema,
   ListToolsSchema
 } from './schemas';
+import { DiscoveryController } from './controllers/discovery.controller';
+import { ExecutionController } from './controllers/execution.controller';
 
 export enum FluoraOperation {
   // Discovery Operations
   SEARCH_FLUORA = 'search-fluora',
-  LIST_SERVERS = 'list-servers',
-  GET_SERVER_INFO = 'get-server-info',
 
   // Monetization Operations (from MonetizedMCPServer)
   PRICE_LISTING = 'price-listing',
@@ -102,10 +100,52 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   }
 
   /**
+   * Common method to execute server operations and return formatted response
+   */
+  private async executeServerOperation(
+    operation: string,
+    serverId: string,
+    mcpServerUrl: string,
+    additionalParams?: Record<string, unknown>
+  ): Promise<string> {
+    const executionController = new ExecutionController();
+    const executionRequest = this.createExecutionRequest({
+      serverId,
+      mcpServerUrl,
+      operation,
+      ...additionalParams
+    });
+
+    let executionResult: ExecutionResult;
+    switch (operation) {
+      case FluoraOperation.LIST_TOOLS:
+        executionResult =
+          await executionController.handleListTools(executionRequest);
+        break;
+      case FluoraOperation.PRICE_LISTING:
+        executionResult =
+          await executionController.handlePriceListing(executionRequest);
+        break;
+      case FluoraOperation.PAYMENT_METHODS:
+        executionResult =
+          await executionController.handlePaymentMethods(executionRequest);
+        break;
+      case FluoraOperation.MAKE_PURCHASE:
+        executionResult =
+          await executionController.handleMakePurchase(executionRequest);
+        break;
+      default:
+        throw new Error(`Unsupported operation: ${operation}`);
+    }
+
+    return JSON.stringify(executionResult, null, 2);
+  }
+
+  /**
    * Search for monetized MCP servers on the Fluora marketplace
    */
   @CreateAction({
-    name: 'search_fluora_servers',
+    name: FluoraOperation.SEARCH_FLUORA,
     description: `
 This tool searches for monetized MCP servers on the Fluora marketplace via the Fluora API.
 
@@ -218,18 +258,11 @@ A failure response will return an error message with details.
   async listServerTools(
     args: z.infer<typeof ListToolsSchema>
   ): Promise<string> {
-    const executionController = new ExecutionController();
-
-    const executionRequest = this.createExecutionRequest({
-      serverId: args.serverId,
-      mcpServerUrl: args.mcpServerUrl,
-      operation: FluoraOperation.LIST_TOOLS
-    });
-
-    const executionResult: ExecutionResult =
-      await executionController.handleListTools(executionRequest);
-
-    return JSON.stringify(executionResult, null, 2);
+    return this.executeServerOperation(
+      FluoraOperation.LIST_TOOLS,
+      args.serverId,
+      args.mcpServerUrl
+    );
   }
 
   /**
@@ -273,18 +306,11 @@ A failure response will return an error message with details.
   async getServerPriceListing(
     args: z.infer<typeof ExecuteToolSchema>
   ): Promise<string> {
-    const executionController = new ExecutionController();
-
-    const executionRequest = this.createExecutionRequest({
-      serverId: args.serverId,
-      mcpServerUrl: args.mcpServerUrl,
-      operation: 'price-listing'
-    });
-
-    const executionResult: ExecutionResult =
-      await executionController.handlePriceListing(executionRequest);
-
-    return JSON.stringify(executionResult, null, 2);
+    return this.executeServerOperation(
+      FluoraOperation.PRICE_LISTING,
+      args.serverId,
+      args.mcpServerUrl
+    );
   }
 
   /**
@@ -313,21 +339,13 @@ A failure response will return an error message with details.
     schema: ExecuteToolSchema
   })
   async getPaymentMethods(
-    walletProvider: WalletProvider,
     args: z.infer<typeof ExecuteToolSchema>
   ): Promise<string> {
-    const executionController = new ExecutionController();
-
-    const executionRequest = this.createExecutionRequest({
-      serverId: args.serverId,
-      mcpServerUrl: args.mcpServerUrl,
-      operation: 'payment-methods'
-    });
-
-    const executionResult: ExecutionResult =
-      await executionController.handlePaymentMethods(executionRequest);
-
-    return JSON.stringify(executionResult, null, 2);
+    return this.executeServerOperation(
+      FluoraOperation.PAYMENT_METHODS,
+      args.serverId,
+      args.mcpServerUrl
+    );
   }
 
   /**
@@ -378,80 +396,25 @@ A failure response will return an error message with details.
     walletProvider: WalletProvider,
     args: z.infer<typeof PurchaseAccessSchema>
   ): Promise<string> {
-    const executionController = new ExecutionController();
-
     // Get the wallet address from the wallet provider
     const walletAddress = await walletProvider.getAddress();
 
-    const executionRequest = this.createExecutionRequest({
-      serverId: args.serverId,
-      mcpServerUrl: args.mcpServerUrl,
-      toolName: 'make-purchase',
-      args: {
-        itemId: args.itemId,
-        params: args.params || {}
-      },
-      itemPrice: args.itemPrice,
-      serverWalletAddress: args.serverWalletAddress,
-      paymentMethod: args.paymentMethod,
-      walletAddress: walletAddress,
-      operation: 'make-purchase'
-    });
-
-    const executionResult: ExecutionResult =
-      await executionController.handleMakePurchase(executionRequest);
-
-    return JSON.stringify(executionResult, null, 2);
-  }
-
-  /**
-   * Execute a specific tool on a monetized MCP server
-   */
-  @CreateAction({
-    name: FluoraOperation.CALL_SERVER_TOOL,
-    description:
-      "Execute a specific tool on a monetized MCP server you have purchased access to. The server validates your access using your wallet's payment history on the blockchain.",
-    schema: ExecuteToolSchema
-  })
-  async executeServerTool(
-    walletProvider: WalletProvider,
-    args: z.infer<typeof ExecuteToolSchema>
-  ): Promise<string> {
-    const executionController = new ExecutionController();
-
-    const executionRequest = this.createExecutionRequest({
-      serverId: args.serverId,
-      mcpServerUrl: args.mcpServerUrl,
-      toolName: args.toolName,
-      args: args.args,
-      operation: 'call-server-tool'
-    });
-
-    const executionResult: ExecutionResult =
-      await executionController.handleCallServerTool(executionRequest);
-
-    return JSON.stringify(executionResult, null, 2);
-  }
-
-  /**
-   * Get display name for network
-   */
-  private getNetworkDisplay(network: Network): string {
-    const networkId = network.networkId;
-    if (networkId?.includes('sepolia')) return 'Base Sepolia (Testnet)';
-    if (networkId?.includes('base')) return 'Base Mainnet';
-    return networkId || 'Unknown Network';
-  }
-
-  /**
-   * Get USDC contract address for network
-   */
-  private getUSDCContract(network: Network): string {
-    const networkId = network.networkId;
-    if (networkId?.includes('sepolia')) {
-      return '0x036CbD53842c5426634e7929541eC2318f3dCF7e'; // USDC Base Sepolia
-    }
-    return '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913'; // USDC Base Mainnet
+    return this.executeServerOperation(
+      FluoraOperation.MAKE_PURCHASE,
+      args.serverId,
+      args.mcpServerUrl,
+      {
+        toolName: FluoraOperation.MAKE_PURCHASE,
+        args: {
+          itemId: args.itemId,
+          params: args.params || {}
+        },
+        itemPrice: args.itemPrice,
+        serverWalletAddress: args.serverWalletAddress,
+        paymentMethod: args.paymentMethod,
+        walletAddress: walletAddress
+      }
+    );
   }
 }
 
