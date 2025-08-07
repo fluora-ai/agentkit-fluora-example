@@ -20,6 +20,7 @@ import {
 } from './schemas';
 import { DiscoveryController } from './controllers/discovery.controller';
 import { ExecutionController } from './controllers/execution.controller';
+import { Config } from '../../config/config';
 
 export enum FluoraOperation {
   // Discovery Operations
@@ -95,7 +96,12 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
       }),
       ...(params.paymentMethod && { paymentMethod: params.paymentMethod }),
       ...(params.itemId && { itemId: params.itemId }),
-      ...(params.walletAddress && { walletAddress: params.walletAddress })
+      ...(params.walletAddress && { walletAddress: params.walletAddress }),
+      // Include PKP private key if available if toolname is MAKE_PURCHASE
+      ...(params.toolName === FluoraOperation.MAKE_PURCHASE &&
+        Config.PRIVATE_KEY && {
+          pkpPrivateKey: Config.PRIVATE_KEY
+        })
     } as ExecutionRequest;
   }
 

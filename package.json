@@ -15,7 +15,7 @@
   "dependencies": {
     "@coinbase/agentkit": "^0.9.0",
     "@coinbase/agentkit-langchain": "^0.3.0",
-    "@fluora/core": "file:fluora-core-0.1.0.tgz",
+    "@fluora/core": "file:fluora-core-0.1.1.tgz",
     "@langchain/anthropic": "^0.3.24",
     "@langchain/core": "^0.3.19",
     "@langchain/langgraph": "^0.2.21",
