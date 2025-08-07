@@ -23,7 +23,6 @@ import { Config } from '../config/config';
  * This function sets up the complete AgentKit environment including:
  * - Viem wallet client from private key
  * - Standard CDP action providers (WETH, ERC20, ERC721, etc.)
- * - Optional CDP API integration
  * - Fluora marketplace action provider
  *
  * @returns {Promise<{agentkit: AgentKit, walletProvider: WalletProvider}>} Configured AgentKit and wallet provider
@@ -85,7 +84,6 @@ export async function prepareAgentkitAndWalletProvider(): Promise<{
 
     /**
      * Conditionally add CDP API provider if credentials are available
-     * Enables advanced Coinbase Developer Platform features
      */
     const canUseCdpApi = Config.CDP_API_KEY_ID && Config.CDP_API_KEY_SECRET;
     if (canUseCdpApi) {

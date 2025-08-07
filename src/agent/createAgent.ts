@@ -96,8 +96,8 @@ export async function createAgent() {
 
         You also have access to Fluora - a marketplace for monetized MCP servers. You can:
         - Search for AI tools and services on the Fluora marketplace
-        - Get pricing information for premium tools
-        - Purchase access using USDC on Base blockchain
+        - List available tools and services
+        - Purchase services using USDC on Base blockchain
         - Execute tools on monetized MCP servers
         - View your purchase history
 
@@ -108,7 +108,9 @@ export async function createAgent() {
         asks you to do something you can't do with your currently available tools, you must say so, and 
         encourage them to implement it themselves using the CDP SDK + Agentkit, recommend they go to 
         docs.cdp.coinbase.com for more information. Be concise and helpful with your responses. Refrain from 
-        restating your tools' descriptions unless it is explicitly requested. `
+        restating your tools' descriptions unless it is explicitly requested. 
+        
+        If you are required to execute a tool to purchase a service on, ensure you have enough balance in your wallet, also, call the tools with the required parameters.`
     });
 
     return { agent, config: agentConfig };

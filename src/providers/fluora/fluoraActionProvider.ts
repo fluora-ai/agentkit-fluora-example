@@ -9,7 +9,9 @@ import {
   DiscoveryResult,
   DiscoveryRequest,
   ExecutionResult,
-  ExecutionRequest
+  ExecutionRequest,
+  DiscoveryController,
+  ExecutionController
 } from '@fluora/core';
 
 import {
@@ -18,21 +20,31 @@ import {
   ExecuteToolSchema,
   ListToolsSchema
 } from './schemas';
-import { DiscoveryController } from './controllers/discovery.controller';
-import { ExecutionController } from './controllers/execution.controller';
 import { Config } from '../../config/config';
 
+/**
+ * Enumeration of supported Fluora marketplace operations
+ *
+ * Defines all available operations that can be performed on the Fluora marketplace,
+ * categorized by functionality type for better organization and maintainability.
+ */
 export enum FluoraOperation {
-  // Discovery Operations
+  // Discovery Operations - Finding and exploring servers
+  /** Search for MCP servers on the Fluora marketplace */
   SEARCH_FLUORA = 'search-fluora',
 
-  // Monetization Operations (from MonetizedMCPServer)
+  // Monetization Operations - Payment and pricing functionality
+  /** Get pricing information for server tools and services */
   PRICE_LISTING = 'price-listing',
+  /** Retrieve supported payment methods and wallet addresses */
   PAYMENT_METHODS = 'payment-methods',
+  /** Execute a purchase transaction using USDC */
   MAKE_PURCHASE = 'make-purchase',
 
-  // Tool Execution Operations
+  // Tool Execution Operations - Using server capabilities
+  /** Execute a specific tool on an MCP server */
   CALL_SERVER_TOOL = 'call-server-tool',
+  /** List all available tools on an MCP server */
   LIST_TOOLS = 'list-tools'
 }
 
@@ -40,23 +52,76 @@ export enum FluoraOperation {
  * FluoraActionProvider - Professional integration with Fluora marketplace
  *
  * This ActionProvider enables AI agents to discover and interact with monetized
- * MCP servers on the Fluora marketplace.
+ * MCP servers on the Fluora marketplace, providing seamless integration between
+ * AI agents and blockchain-based service monetization.
  *
- * Features:
- * - 🔍 Server discovery and marketplace search
- * - 🛠️ Tool listing for available server capabilities
- * - 💰 Pricing and payment method information
- * - 💳 Purchase access to tools using USDC
- * - 🌐 Multi-network support (Base Mainnet/Sepolia)
+ * Core Capabilities:
+ * - 🔍 **Server Discovery**: Search and browse monetized MCP servers
+ * - 🛠️ **Tool Exploration**: List available capabilities for each server
+ * - 💰 **Pricing Information**: Get detailed pricing and payment requirements
+ * - 💳 **Automated Payments**: Purchase access using USDC on Base blockchain
+ * - 🌐 **Multi-Network Support**: Compatible with Base Mainnet and Sepolia
+ * - 🔒 **Secure Transactions**: Automated wallet management and transaction signing
+ *
+ * Workflow Example:
+ * 1. Search marketplace for relevant servers
+ * 2. List tools available on interesting servers
+ * 3. Check pricing and payment methods
+ * 4. Purchase access and execute tools seamlessly
+ *
+ * @example Basic Usage:
+ * ```typescript
+ * const provider = new FluoraActionProvider();
+ *
+ * // Search for PDF-related services
+ * const servers = await provider.searchServers({ query: "pdf conversion" });
+ *
+ * // List tools on a specific server
+ * const tools = await provider.listServerTools({
+ *   serverId: "pdf-shift",
+ *   mcpServerUrl: "https://api.pdfshift.io/mcp"
+ * });
+ *
+ * // Purchase and use a service
+ * const result = await provider.purchaseServerService(walletProvider, {
+ *   serverId: "pdf-shift",
+ *   mcpServerUrl: "https://api.pdfshift.io/mcp",
+ *   itemId: "convert-webpage",
+ *   itemPrice: "0.10",
+ *   serverWalletAddress: "0x...",
+ *   paymentMethod: "USDC_BASE_MAINNET",
+ *   params: { websiteUrl: "https://example.com" }
+ * });
+ * ```
  */
 export class FluoraActionProvider extends ActionProvider<WalletProvider> {
+  /**
+   * Initialize the Fluora Action Provider
+   *
+   * Creates a new instance with the 'fluora' namespace and empty initial actions.
+   * Actions are defined through decorators and registered automatically.
+   */
   constructor() {
     super('fluora', []);
   }
 
   /**
    * Check if Fluora supports the given network
-   * Fluora primarily operates on Base blockchain for USDC payments
+   *
+   * Fluora primarily operates on Base blockchain for USDC payments.
+   * This method validates network compatibility before allowing operations.
+   *
+   * @param network - The blockchain network to check for compatibility
+   * @returns true if the network is supported, false otherwise
+   *
+   * @example
+   * ```typescript
+   * const isSupported = provider.supportsNetwork({ networkId: 'base-mainnet' });
+   * // Returns: true
+   *
+   * const isEthereumSupported = provider.supportsNetwork({ networkId: 'ethereum' });
+   * // Returns: false
+   * ```
    */
   supportsNetwork(network: Network): boolean {
     const networkId = network.networkId;
@@ -70,7 +135,26 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   }
 
   /**
-   * Helper method to safely create ExecutionRequest
+   * Helper method to safely create ExecutionRequest objects
+   *
+   * Constructs properly formatted ExecutionRequest objects with type safety
+   * and automatic inclusion of optional parameters based on operation type.
+   * Handles PKP private key injection for purchase operations automatically.
+   *
+   * @param params - Object containing all potential request parameters
+   * @param params.serverId - Unique identifier for the MCP server
+   * @param params.mcpServerUrl - Complete URL endpoint of the MCP server
+   * @param params.operation - The operation to perform
+   * @param params.toolName - Name of the tool to execute (if applicable)
+   * @param params.args - Arguments for tool execution (if applicable)
+   * @param params.itemPrice - Price in USDC for purchases (if applicable)
+   * @param params.serverWalletAddress - Server's payment address (if applicable)
+   * @param params.paymentMethod - Payment method for purchases (if applicable)
+   * @param params.itemId - ID of item to purchase (if applicable)
+   * @param params.walletAddress - Buyer's wallet address (if applicable)
+   * @returns Properly formatted ExecutionRequest object
+   *
+   * @private
    */
   private createExecutionRequest(params: {
     serverId?: string;
@@ -107,6 +191,21 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
 
   /**
    * Common method to execute server operations and return formatted response
+   *
+   * Provides a unified interface for executing various server operations
+   * with consistent error handling and response formatting. Routes operations
+   * to appropriate controller methods based on operation type.
+   *
+   * @param operation - The type of operation to perform
+   * @param serverId - Unique identifier for the MCP server
+   * @param mcpServerUrl - Complete URL endpoint of the MCP server
+   * @param additionalParams - Additional parameters specific to the operation
+   * @returns JSON-formatted string containing the operation result
+   *
+   * @throws {Error} When operation type is not supported
+   * @throws {Error} When server operation fails
+   *
+   * @private
    */
   private async executeServerOperation(
     operation: string,

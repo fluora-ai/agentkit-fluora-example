@@ -4,13 +4,32 @@
   "version": "1.0.0",
   "private": true,
   "author": "Fluora Team",
+  "homepage": "https://fluora.ai",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fluora-ai/agentkit-fluora-example"
+  },
+  "keywords": [
+    "ai-agent",
+    "coinbase-agentkit",
+    "fluora",
+    "mcp-server",
+    "monetization",
+    "langchain"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
   "scripts": {
     "start": "NODE_OPTIONS='--no-warnings' ts-node ./src/index.ts",
     "dev": "nodemon ./src/index.ts",
     "lint": "eslint ./src/**/*.ts",
     "lint:fix": "eslint ./src/**/*.ts --fix",
     "format": "prettier --write \"**/*.{ts,js,cjs,json,md}\"",
-    "format:check": "prettier -c .prettierrc --check \"**/*.{ts,js,cjs,json,md}\""
+    "format:check": "prettier -c .prettierrc --check \"**/*.{ts,js,cjs,json,md}\"",
+    "clean": "rm -rf dist"
   },
   "dependencies": {
     "@coinbase/agentkit": "^0.9.0",

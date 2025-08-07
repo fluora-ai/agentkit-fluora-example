@@ -19,7 +19,7 @@ import { Config } from './config/config';
  *
  * @example
  * ```bash
- * npm start
+ * npm run start
  * ```
  *
  * @throws {Error} When required environment variables are missing

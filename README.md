@@ -10,7 +10,6 @@ This project showcases how to build an intelligent AI agent that combines:
 - **Fluora Marketplace**: Discovery and purchase of Monetized MCP servers and services
 - **Claude 3.5 Sonnet**: Advanced natural language processing and reasoning
 - **PostHog Analytics**: Anonymous usage tracking and performance insights
-- **Modular Architecture**: Clean separation of concerns with controller-based design
 
 ## ✨ Features
 
@@ -98,14 +97,6 @@ Fluora marketplace integration provider:
 - Purchase management and transaction signing
 - Multi-network support with Base blockchain focus
 
-#### `src/providers/fluora/controllers/`
-
-Modular controller architecture:
-
-- **`discovery.controller.ts`**: Server discovery and marketplace search
-- **`execution.controller.ts`**: Tool execution and payment processing
-- Clean separation of concerns for maintainability
-
 #### `src/providers/fluora/schemas.ts`
 
 Zod validation schemas:
@@ -143,7 +134,7 @@ cp .env.example .env
 3. **Run the application:**
 
 ```bash
-npm start
+npm run start
 ```
 
 ## 🔐 Environment Variables
@@ -217,26 +208,51 @@ Agent: I've retrieved the payment method information for the PDF Shift server. H
 
 ```
 agentkit-fluora-example/
-├── src/
-│   ├── index.ts                     # Main application entry point
-│   ├── agent/
-│   │   ├── createAgent.ts           # Agent configuration and setup
-│   │   └── prepareAgent.ts          # AgentKit and wallet preparation
-│   ├── config/
-│   │   └── config.ts                # Centralized configuration management
-│   └── providers/
-│       └── fluora/
-│           ├── fluoraActionProvider.ts   # Fluora marketplace integration
-│           ├── schemas.ts                # Zod validation schemas
-│           └── controllers/
-│               ├── discovery.controller.ts   # Server discovery operations
-│               └── execution.controller.ts   # Tool execution and payments
-├── fluora-core-0.1.0.tgz          # Fluora core library (local dependency)
-├── package.json                    # Dependencies and scripts
-├── tsconfig.json                   # TypeScript configuration
-├── eslint.config.mjs              # ESLint configuration
-└── README.md                      # This file
+├── .env.example                    # Environment configuration template
+├── .gitignore                      # Git ignore rules
+├── .prettierrc                     # Prettier code formatting configuration
+├── README.md                       # This comprehensive documentation
+├── eslint.config.mjs              # ESLint linting configuration
+├── package.json                    # Dependencies, scripts, and project metadata
+├── package-lock.json              # Locked dependency versions
+├── tsconfig.json                   # TypeScript compiler configuration
+├── fluora-core-0.1.1.tgz         # Fluora core library (local dependency)
+└── src/
+    ├── index.ts                    # Main application entry point with CLI interface
+    ├── agent/
+    │   ├── createAgent.ts          # LLM and ReAct agent configuration
+    │   └── prepareAgent.ts         # AgentKit and wallet provider setup
+    ├── config/
+    │   └── config.ts               # Centralized environment configuration
+    └── providers/
+        └── fluora/
+            ├── fluoraActionProvider.ts  # Main Fluora marketplace integration
+            └── schemas.ts               # Zod validation schemas for all operations
 ```
+
+### Key Files Overview
+
+#### Core Application Files
+
+- **`src/index.ts`**: Main entry point with interactive CLI, PostHog analytics, and session management
+- **`src/agent/createAgent.ts`**: Claude 3.5 Sonnet configuration and ReAct agent setup
+- **`src/agent/prepareAgent.ts`**: Wallet provider and AgentKit initialization with all action providers
+
+#### Configuration
+
+- **`src/config/config.ts`**: Centralized environment variable management with comprehensive documentation
+- **`.env.example`**: Detailed environment configuration template with security guidelines
+
+#### Fluora Integration
+
+- **`src/providers/fluora/fluoraActionProvider.ts`**: Complete Fluora marketplace integration with all operations
+- **`src/providers/fluora/schemas.ts`**: Type-safe validation schemas for marketplace interactions
+
+#### Project Configuration
+
+- **`package.json`**: Enhanced with comprehensive metadata, keywords, and development scripts
+- **`tsconfig.json`**: TypeScript configuration optimized for Node.js and modern JavaScript features
+- **`eslint.config.mjs`**: Code quality and consistency rules for the project
 
 ## 🧪 Development
 
@@ -374,6 +390,154 @@ Contributions are welcome! Please follow these steps:
 - Follow the existing modular controller architecture pattern
 - Update both README and `.env.example` for new configuration options
 - Ensure proper separation of concerns between discovery and execution logic
+
+### Code Style
+
+This project uses:
+
+- **ESLint** for code linting
+- **Prettier** for code formatting
+- **TypeScript** for type safety
+- **Zod** for runtime validation
+
+Run formatting and linting before committing:
+
+```bash
+npm run format
+npm run lint:fix
+```
+
+## 🔄 API Reference
+
+### FluoraActionProvider Methods
+
+#### `searchServers(args)`
+
+Search for monetized MCP servers on the Fluora marketplace.
+
+**Parameters:**
+
+- `args.query` (string): Search term or empty string to browse all
+
+**Returns:** JSON string with server information
+
+#### `listServerTools(args)`
+
+List all available tools for a specific MCP server.
+
+**Parameters:**
+
+- `args.serverId` (string): Server unique identifier
+- `args.mcpServerUrl` (string): Server endpoint URL
+
+**Returns:** JSON string with tool information and schemas
+
+#### `getServerPriceListing(args)`
+
+Get pricing information for a monetized MCP server.
+
+**Parameters:**
+
+- `args.serverId` (string): Server unique identifier
+- `args.mcpServerUrl` (string): Server endpoint URL
+
+**Returns:** JSON string with pricing details
+
+#### `getPaymentMethods(args)`
+
+Get payment methods accepted by a server.
+
+**Parameters:**
+
+- `args.serverId` (string): Server unique identifier
+- `args.mcpServerUrl` (string): Server endpoint URL
+
+**Returns:** JSON string with payment method information
+
+#### `purchaseServerService(walletProvider, args)`
+
+Purchase access to a monetized MCP server service.
+
+**Parameters:**
+
+- `walletProvider` (WalletProvider): Configured wallet provider
+- `args.serverId` (string): Server unique identifier
+- `args.mcpServerUrl` (string): Server endpoint URL
+- `args.itemId` (string): Item/service ID to purchase
+- `args.itemPrice` (string): Price in USDC (e.g., "5.00")
+- `args.serverWalletAddress` (string): Server's payment address
+- `args.paymentMethod` (string): "USDC_BASE_SEPOLIA" or "USDC_BASE_MAINNET"
+- `args.params` (object): Optional parameters for the tool
+
+**Returns:** JSON string with purchase result and tool execution output
+
+## 🧪 Testing
+
+### Manual Testing Workflow
+
+1. **Environment Setup Test:**
+
+   ```bash
+   npm start
+   # Verify agent starts without errors
+   ```
+
+2. **Basic Agent Functionality:**
+
+   ```
+   Prompt: What's my wallet balance?
+   Prompt: What network am I on?
+   ```
+
+3. **Fluora Marketplace Integration:**
+
+   ```
+   Prompt: Search for PDF tools on Fluora
+   Prompt: List tools for the PDF Shift server
+   Prompt: What are the payment methods for PDF Shift?
+   ```
+
+4. **End-to-End Purchase Flow:**
+   ```
+   Prompt: Get pricing for PDF Shift
+   Prompt: Purchase PDF conversion service
+   ```
+
+### Test Networks
+
+- **Base Sepolia (Recommended for Testing):**
+  - Free testnet tokens available via faucets
+  - Safe environment for development
+  - All Fluora features available
+
+- **Base Mainnet (Production):**
+  - Real USDC transactions
+  - Production-ready environment
+  - Requires real funds
+
+## 📈 Performance Optimization
+
+### Tips for Production Deployment
+
+1. **Environment Configuration:**
+   - Use production API keys and endpoints
+   - Set `NETWORK_ID=base-mainnet` for production
+   - Configure proper logging levels
+
+2. **Memory Management:**
+   - Monitor memory usage with long-running sessions
+   - Consider implementing session limits
+   - Use connection pooling for high-volume usage
+
+3. **Error Handling:**
+   - Implement comprehensive error logging
+   - Add retry logic for network operations
+   - Monitor transaction failures
+
+4. **Security:**
+   - Use hardware wallets or secure key management
+   - Implement rate limiting
+   - Monitor for unusual transaction patterns
 
 ## 📄 License
 
