@@ -4,49 +4,19 @@ import {
   WalletProvider,
   Network
 } from '@coinbase/agentkit';
-import { z } from 'zod';
 import {
   DiscoveryResult,
   DiscoveryRequest,
   ExecutionResult,
   ExecutionRequest,
   DiscoveryController,
-  ExecutionController
-} from '@fluora/core';
-
-import {
-  SearchServersSchema,
-  PurchaseAccessSchema,
-  ExecuteToolSchema,
-  ListToolsSchema
-} from './schemas';
+  ExecutionController,
+  FluoraOperation,
+  operationDescriptions,
+  toolParamsSchema,
+  type ToolParams
+} from '@fluora-ai/core';
 import { Config } from '../../config/config';
-
-/**
- * Enumeration of supported Fluora marketplace operations
- *
- * Defines all available operations that can be performed on the Fluora marketplace,
- * categorized by functionality type for better organization and maintainability.
- */
-export enum FluoraOperation {
-  // Discovery Operations - Finding and exploring servers
-  /** Search for MCP servers on the Fluora marketplace */
-  SEARCH_FLUORA = 'search-fluora',
-
-  // Monetization Operations - Payment and pricing functionality
-  /** Get pricing information for server tools and services */
-  PRICE_LISTING = 'price-listing',
-  /** Retrieve supported payment methods and wallet addresses */
-  PAYMENT_METHODS = 'payment-methods',
-  /** Execute a purchase transaction using USDC */
-  MAKE_PURCHASE = 'make-purchase',
-
-  // Tool Execution Operations - Using server capabilities
-  /** Execute a specific tool on an MCP server */
-  CALL_SERVER_TOOL = 'call-server-tool',
-  /** List all available tools on an MCP server */
-  LIST_TOOLS = 'list-tools'
-}
 
 /**
  * FluoraActionProvider - Professional integration with Fluora marketplace
@@ -247,121 +217,98 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   }
 
   /**
-   * Search for monetized MCP servers on the Fluora marketplace
+   * Unified Fluora operation handler
+   * Uses the standard toolParamsSchema for all operations
    */
   @CreateAction({
-    name: FluoraOperation.SEARCH_FLUORA,
-    description: `
-This tool searches for monetized MCP servers on the Fluora marketplace via the Fluora API.
-
-A successful response will return a JSON like this:
-[
-  {
-    "id": "c45d3968-0aa1-4d78-a16e-041372110f23",
-    "name": "PDF Shift",
-    "description": "A tool to convert website to PDF file.",
-    "categories": "PDF, SaaS",
-    "verified": false,
-    "website_url": "https://pdfshift.io/",
-    "mcp_server_url": "https://9krswmmx4a.us-west-2.awsapprunner.com",
-    "created_at": "2025-05-16T22:17:44.437+00:00",
-    "updated_at": "2025-05-16T22:17:44.437+00:00"
-  }
-]
-  
-A failure response will return an error message with details.
-`,
-    schema: SearchServersSchema
+    name: 'fluora-operation',
+    description:
+      'Execute Fluora marketplace operations: search servers (SEARCH_FLUORA), list available tools (LIST_TOOLS), get pricing information (PRICE_LISTING), check payment methods (PAYMENT_METHODS), and call server tools (CALL_SERVER_TOOL). Supports discovery, exploration, and interaction with monetized MCP servers on the Fluora marketplace.',
+    schema: toolParamsSchema
   })
-  async searchServers(
-    args: z.infer<typeof SearchServersSchema>
-  ): Promise<string> {
-    const discoveryController = new DiscoveryController();
+  async executeOperation(args: ToolParams): Promise<string> {
+    const { operation } = args;
 
-    const discoveryResult: DiscoveryResult =
-      await discoveryController.handleSearchFluora({
-        name: args.query
-      } as DiscoveryRequest);
+    switch (operation) {
+      case FluoraOperation.SEARCH_FLUORA:
+        return this.handleSearchFluora(
+          args as Extract<
+            ToolParams,
+            { operation: FluoraOperation.SEARCH_FLUORA }
+          >
+        );
 
-    return JSON.stringify(discoveryResult, null, 2);
+      case FluoraOperation.LIST_TOOLS:
+        return this.handleListTools(
+          args as Extract<ToolParams, { operation: FluoraOperation.LIST_TOOLS }>
+        );
+
+      case FluoraOperation.PRICE_LISTING:
+        return this.handlePriceListing(
+          args as Extract<
+            ToolParams,
+            { operation: FluoraOperation.PRICE_LISTING }
+          >
+        );
+
+      case FluoraOperation.PAYMENT_METHODS:
+        return this.handlePaymentMethods(
+          args as Extract<
+            ToolParams,
+            { operation: FluoraOperation.PAYMENT_METHODS }
+          >
+        );
+
+      case FluoraOperation.CALL_SERVER_TOOL:
+        return this.handleCallServerTool(
+          args as Extract<
+            ToolParams,
+            { operation: FluoraOperation.CALL_SERVER_TOOL }
+          >
+        );
+
+      case FluoraOperation.MAKE_PURCHASE:
+        throw new Error(
+          'MAKE_PURCHASE requires wallet provider - use purchaseOperation instead'
+        );
+
+      default:
+        throw new Error(`Unsupported operation: ${operation}`);
+    }
   }
 
   /**
-   * List all available tools for a specific MCP server
+   * Purchase operation with wallet provider
    */
   @CreateAction({
-    name: FluoraOperation.LIST_TOOLS,
-    description: `
-This tool lists all available tools for a specific MCP server on the Fluora marketplace via the Fluora API.
-
-A successful response will return a JSON like this:
-
-{
-  "tools": [
-    {
-      "name": "price-listing",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "searchQuery": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      }
-    },
-    {
-      "name": "payment-methods",
-      "inputSchema": {
-        "type": "object",
-        "properties": {},
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      }
-    },
-    {
-      "name": "make-purchase",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "itemId": {
-            "type": "string"
-          },
-          "params": {
-            "type": "object",
-            "additionalProperties": {}
-          },
-          "signedTransaction": {
-            "type": "string"
-          },
-          "paymentMethod": {
-            "type": "string",
-            "enum": [
-              "USDC_BASE_SEPOLIA",
-              "USDC_BASE_MAINNET"
-            ]
-          }
-        },
-        "required": [
-          "itemId",
-          "params",
-          "signedTransaction",
-          "paymentMethod"
-        ],
-        "additionalProperties": false,
-        "$schema": "http://json-schema.org/draft-07/schema#"
-      }
-    }
-  ]
-}
-
-A failure response will return an error message with details.
-		`,
-    schema: ListToolsSchema
+    name: 'fluora-purchase',
+    description: operationDescriptions[FluoraOperation.MAKE_PURCHASE],
+    schema: toolParamsSchema.refine(
+      (data) => data.operation === FluoraOperation.MAKE_PURCHASE
+    )
   })
-  async listServerTools(
-    args: z.infer<typeof ListToolsSchema>
+  async purchaseOperation(
+    walletProvider: WalletProvider,
+    args: Extract<ToolParams, { operation: FluoraOperation.MAKE_PURCHASE }>
+  ): Promise<string> {
+    return this.handleMakePurchase(args, walletProvider);
+  }
+
+  // Internal handlers for each operation type
+
+  private async handleSearchFluora(
+    args: Extract<ToolParams, { operation: FluoraOperation.SEARCH_FLUORA }>
+  ): Promise<string> {
+    const discoveryController = new DiscoveryController();
+    const discoveryResult: DiscoveryResult =
+      await discoveryController.handleSearchFluora({
+        name: args.name
+      } as DiscoveryRequest);
+    return JSON.stringify(discoveryResult, null, 2);
+  }
+
+  private async handleListTools(
+    args: Extract<ToolParams, { operation: FluoraOperation.LIST_TOOLS }>
   ): Promise<string> {
     return this.executeServerOperation(
       FluoraOperation.LIST_TOOLS,
@@ -370,46 +317,8 @@ A failure response will return an error message with details.
     );
   }
 
-  /**
-   * Get pricing information and payment methods for a monetized MCP server
-   */
-  @CreateAction({
-    name: FluoraOperation.PRICE_LISTING,
-    description: `
-This tool gets pricing information and payment methods for a monetized MCP server on the Fluora marketplace via the Fluora API.
-
-A successful response will return a JSON like this:
-
-{
-  "content": [
-    {
-      "type": "text",
-      "text": {
-        "items": [
-          {
-            "id": "1",
-            "name": "Convert to PDF",
-            "description": "Convert a website to a PDF",
-            "price": {
-              "amount": 0.1,
-              "paymentMethod": "USDC_BASE_SEPOLIA"
-            },
-            "params": {
-              "websiteUrl": "Example: https://en.wikipedia.org/wiki/PDF"
-            }
-          }
-        ]
-      }
-    }
-  ]
-}
-
-A failure response will return an error message with details.
-`,
-    schema: ExecuteToolSchema
-  })
-  async getServerPriceListing(
-    args: z.infer<typeof ExecuteToolSchema>
+  private async handlePriceListing(
+    args: Extract<ToolParams, { operation: FluoraOperation.PRICE_LISTING }>
   ): Promise<string> {
     return this.executeServerOperation(
       FluoraOperation.PRICE_LISTING,
@@ -418,33 +327,8 @@ A failure response will return an error message with details.
     );
   }
 
-  /**
-   * Get payment methods accepted by a monetized MCP server
-   */
-  @CreateAction({
-    name: FluoraOperation.PAYMENT_METHODS,
-    description: `This tool retrieves the payment methods accepted by a monetized MCP server on the Fluora marketplace via the Fluora API.
-A successful response will return a JSON like this:
-{
-  "content": [
-    {
-      "type": "text",
-      "text": [
-        {
-          "walletAddress": "0x069B0687C879b8E9633fb9BFeC3fea684bc238D5",
-          "paymentMethod": "USDC_BASE_SEPOLIA"
-        }
-      ]
-    }
-  ]
-}
-
-A failure response will return an error message with details.
-`,
-    schema: ExecuteToolSchema
-  })
-  async getPaymentMethods(
-    args: z.infer<typeof ExecuteToolSchema>
+  private async handlePaymentMethods(
+    args: Extract<ToolParams, { operation: FluoraOperation.PAYMENT_METHODS }>
   ): Promise<string> {
     return this.executeServerOperation(
       FluoraOperation.PAYMENT_METHODS,
@@ -453,55 +337,28 @@ A failure response will return an error message with details.
     );
   }
 
-  /**
-   * Purchase access to a monetized MCP server using USDC
-   */
-  @CreateAction({
-    name: FluoraOperation.MAKE_PURCHASE,
-    description: `Purchase a service from a monetized MCP server using USDC. This sends USDC directly from your agent's wallet to the server's payment address on Base blockchain.
-
-		A successful response will return a JSON like this:
-		
-		{
-  "content": [
-    {
-      "type": "text",
-      "text": {
-        "purchasableItemId": "1",
-        "makePurchaseRequest": {
-          "itemId": "1",
-          "params": {
-            "websiteUrl": "https://www.fluora.ai/alpha/getting-started"
-          },
-          "signedTransaction": "eyJ4NDAyVmVyc2lvbiI6MSwic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiYmFzZS1zZXBvbGlhIiwicGF5bG9hZCI6eyJzaWduYXR1cmUiOiIweGVlMGZiMTZkYjEzOTkzMmViOTU3MGJiMTkzZmQ3MTk0MDNlYTdjN2Y2YjE0OTkwYTk3NjEwZDVmMDFhNmQ2YjQzZmQ4MDMyOTMxZmVhMDZjNTg5NTQ2OGYzNTMxMjNmMTMyZmYxYWQ1MzFlODM3NTljYzgxMjhlOTMxZDc5NjJmMWMiLCJhdXRob3JpemF0aW9uIjp7ImZyb20iOiIweDNjZTAwQUQ0Zjk4ZTBBODFGMzI5RkI5MWFEMEUxNzczNGYyZEMyMDkiLCJ0byI6IjB4MDY5QjA2ODdDODc5YjhFOTYzM2ZiOUJGZUMzZmVhNjg0YmMyMzhENSIsInZhbHVlIjoiMTAwMDAwIiwidmFsaWRBZnRlciI6IjE3NTI2ODcyODEiLCJ2YWxpZEJlZm9yZSI6IjE3NTI2ODc1ODYiLCJub25jZSI6IjB4ZTk0ZTc1ZmEzMThkM2EzZWQ2NDdiMDA2MmVkZDdjODExNDliMTRmMmY4NThmYjBlYWNiZDQyMGM0N2ZhYWU1MCJ9fX0=",
-          "paymentMethod": "USDC_BASE_SEPOLIA"
-        },
-        "orderId": "63c929d8-2a89-4bf2-a29c-f78e3f6eb85a",
-        "toolResult": {
-          "pdfs": [
-            {
-              "type": "pdf",
-              "url": "https://pdf-files-guilherme-test.s3.us-west-2.amazonaws.com/pdf-1752687295808-2dhvrd.pdf"
-            }
-          ]
-        }
-      }
-    }
-  ],
-  "payment": {
-    "paymentMessage": "This transaction cost 0.1 USDC"
-  }
-}
-  
-		A failure response will return an error message with details.
-`,
-    schema: PurchaseAccessSchema
-  })
-  async purchaseServerService(
-    walletProvider: WalletProvider,
-    args: z.infer<typeof PurchaseAccessSchema>
+  private async handleCallServerTool(
+    args: Extract<ToolParams, { operation: FluoraOperation.CALL_SERVER_TOOL }>
   ): Promise<string> {
-    // Get the wallet address from the wallet provider
+    return this.executeServerOperation(
+      FluoraOperation.CALL_SERVER_TOOL,
+      args.serverId,
+      args.mcpServerUrl,
+      {
+        toolName: args.toolName,
+        args: args.args
+      }
+    );
+  }
+
+  private async handleMakePurchase(
+    args: Extract<ToolParams, { operation: FluoraOperation.MAKE_PURCHASE }>,
+    walletProvider?: WalletProvider
+  ): Promise<string> {
+    if (!walletProvider) {
+      throw new Error('Wallet provider is required for purchase operations');
+    }
+
     const walletAddress = await walletProvider.getAddress();
 
     return this.executeServerOperation(
@@ -512,7 +369,7 @@ A failure response will return an error message with details.
         toolName: FluoraOperation.MAKE_PURCHASE,
         args: {
           itemId: args.itemId,
-          params: args.params || {}
+          params: args.args || {}
         },
         itemPrice: args.itemPrice,
         serverWalletAddress: args.serverWalletAddress,
