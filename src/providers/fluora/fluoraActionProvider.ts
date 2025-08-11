@@ -302,24 +302,6 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
     }
   }
 
-  // Helper functions
-
-  /**
-   * Create execution request
-   */
-  private createExecutionRequest(
-    operation: FluoraOperation,
-    serverId: string,
-    mcpServerUrl: string,
-    additionalParams?: Record<string, unknown>
-  ): ExecutionRequest {
-    return {
-      operation,
-      serverId,
-      mcpServerUrl,
-      ...additionalParams
-    };
-  }
 }
 
 /**
