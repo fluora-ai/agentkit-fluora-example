@@ -13,11 +13,9 @@ import {
   ExecutionController,
   FluoraOperation,
   operationDescriptions,
-  toolParamsSchema,
-  type ToolParams
+  toolParamsSchema
 } from '@fluora-ai/core';
 import { Config } from '../../config/config';
-
 /**
  * FluoraActionProvider - Professional integration with Fluora marketplace
  *
@@ -65,6 +63,9 @@ import { Config } from '../../config/config';
  * ```
  */
 export class FluoraActionProvider extends ActionProvider<WalletProvider> {
+  private readonly discoveryController: DiscoveryController;
+  private readonly executionController: ExecutionController;
+
   /**
    * Initialize the Fluora Action Provider
    *
@@ -73,6 +74,8 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
    */
   constructor() {
     super('fluora', []);
+    this.discoveryController = new DiscoveryController();
+    this.executionController = new ExecutionController();
   }
 
   /**
@@ -104,279 +107,180 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
     );
   }
 
+  // Discovery actions
+
   /**
-   * Helper method to safely create ExecutionRequest objects
-   *
-   * Constructs properly formatted ExecutionRequest objects with type safety
-   * and automatic inclusion of optional parameters based on operation type.
-   * Handles PKP private key injection for purchase operations automatically.
-   *
-   * @param params - Object containing all potential request parameters
-   * @param params.serverId - Unique identifier for the MCP server
-   * @param params.mcpServerUrl - Complete URL endpoint of the MCP server
-   * @param params.operation - The operation to perform
-   * @param params.toolName - Name of the tool to execute (if applicable)
-   * @param params.args - Arguments for tool execution (if applicable)
-   * @param params.itemPrice - Price in USDC for purchases (if applicable)
-   * @param params.serverWalletAddress - Server's payment address (if applicable)
-   * @param params.paymentMethod - Payment method for purchases (if applicable)
-   * @param params.itemId - ID of item to purchase (if applicable)
-   * @param params.walletAddress - Buyer's wallet address (if applicable)
-   * @returns Properly formatted ExecutionRequest object
-   *
-   * @private
+   * Search Fluora
    */
-  private createExecutionRequest(params: {
-    serverId?: string;
-    mcpServerUrl?: string;
-    operation: string;
-    toolName?: string;
-    args?: Record<string, unknown>;
-    itemPrice?: string;
-    serverWalletAddress?: string;
-    paymentMethod?: string;
-    itemId?: string;
-    walletAddress?: string;
-  }): ExecutionRequest {
-    return {
-      serverId: params.serverId || '',
-      mcpServerUrl: params.mcpServerUrl || '',
-      operation: params.operation,
-      ...(params.toolName && { toolName: params.toolName }),
-      ...(params.args && { args: params.args }),
-      ...(params.itemPrice && { itemPrice: params.itemPrice }),
-      ...(params.serverWalletAddress && {
-        serverWalletAddress: params.serverWalletAddress
-      }),
-      ...(params.paymentMethod && { paymentMethod: params.paymentMethod }),
-      ...(params.itemId && { itemId: params.itemId }),
-      ...(params.walletAddress && { walletAddress: params.walletAddress }),
-      // Include PKP private key if available if toolname is MAKE_PURCHASE
-      ...(params.toolName === FluoraOperation.MAKE_PURCHASE &&
-        Config.PRIVATE_KEY && {
-          pkpPrivateKey: Config.PRIVATE_KEY
-        })
-    } as ExecutionRequest;
+  @CreateAction({
+    name: FluoraOperation.SEARCH_FLUORA,
+    description: operationDescriptions[FluoraOperation.SEARCH_FLUORA],
+    schema: toolParamsSchema[FluoraOperation.SEARCH_FLUORA]
+  })
+  async handleSearchFluora(params: DiscoveryRequest): Promise<DiscoveryResult> {
+    try {
+      return await this.discoveryController.handleSearchFluora(params);
+    } catch (error) {
+      throw new Error(
+        `Failed to search Fluora: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
   }
 
   /**
-   * Common method to execute server operations and return formatted response
-   *
-   * Provides a unified interface for executing various server operations
-   * with consistent error handling and response formatting. Routes operations
-   * to appropriate controller methods based on operation type.
-   *
-   * @param operation - The type of operation to perform
-   * @param serverId - Unique identifier for the MCP server
-   * @param mcpServerUrl - Complete URL endpoint of the MCP server
-   * @param additionalParams - Additional parameters specific to the operation
-   * @returns JSON-formatted string containing the operation result
-   *
-   * @throws {Error} When operation type is not supported
-   * @throws {Error} When server operation fails
-   *
-   * @private
+   * List available servers
    */
-  private async executeServerOperation(
-    operation: string,
+  @CreateAction({
+    name: FluoraOperation.LIST_SERVERS,
+    description: operationDescriptions[FluoraOperation.LIST_SERVERS],
+    schema: toolParamsSchema[FluoraOperation.LIST_SERVERS]
+  })
+  async handleListServers(params: DiscoveryRequest): Promise<DiscoveryResult> {
+    try {
+      return await this.discoveryController.handleListServers(params);
+    } catch (error) {
+      throw new Error(
+        `Failed to list Fluora servers: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get server details
+   */
+  @CreateAction({
+    name: FluoraOperation.GET_SERVER_INFO,
+    description: operationDescriptions[FluoraOperation.GET_SERVER_INFO],
+    schema: toolParamsSchema[FluoraOperation.GET_SERVER_INFO]
+  })
+  async handleGetServerInfo(
+    params: DiscoveryRequest
+  ): Promise<DiscoveryResult> {
+    try {
+      return await this.discoveryController.handleGetServerInfo(params);
+    } catch (error) {
+      throw new Error(
+        `Failed to get Fluora server info: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // Execution actions
+
+  /**
+   * Get price listing from servers
+   */
+  @CreateAction({
+    name: FluoraOperation.PRICE_LISTING,
+    description: operationDescriptions[FluoraOperation.PRICE_LISTING],
+    schema: toolParamsSchema[FluoraOperation.PRICE_LISTING]
+  })
+  async handlePriceListing(params: ExecutionRequest): Promise<ExecutionResult> {
+    try {
+      return await this.executionController.handlePriceListing(params);
+    } catch (error) {
+      throw new Error(
+        `Failed to list Fluora prices: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Get payment methods from servers
+   */
+  @CreateAction({
+    name: FluoraOperation.PAYMENT_METHODS,
+    description: operationDescriptions[FluoraOperation.PAYMENT_METHODS],
+    schema: toolParamsSchema[FluoraOperation.PAYMENT_METHODS]
+  })
+  async handlePaymentMethods(
+    params: ExecutionRequest
+  ): Promise<ExecutionResult> {
+    try {
+      return await this.executionController.handlePaymentMethods(params);
+    } catch (error) {
+      throw new Error(
+        `Failed to get Fluora payment methods: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Make purchase
+   */
+  @CreateAction({
+    name: FluoraOperation.MAKE_PURCHASE,
+    description: operationDescriptions[FluoraOperation.MAKE_PURCHASE],
+    schema: toolParamsSchema[FluoraOperation.MAKE_PURCHASE]
+  })
+  async handleMakePurchase(params: ExecutionRequest): Promise<ExecutionResult> {
+    try {
+      const args = params;
+      args.pkpPrivateKey = Config.PRIVATE_KEY;
+
+      return await this.executionController.handleMakePurchase(args);
+    } catch (error) {
+      throw new Error(
+        `Failed to make Fluora purchase: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * Call any tool of a server
+   */
+  @CreateAction({
+    name: FluoraOperation.CALL_SERVER_TOOL,
+    description: operationDescriptions[FluoraOperation.CALL_SERVER_TOOL],
+    schema: toolParamsSchema[FluoraOperation.CALL_SERVER_TOOL]
+  })
+  async handleCallTool(params: ExecutionRequest): Promise<ExecutionResult> {
+    try {
+      return await this.executionController.handleCallServerTool(params);
+    } catch (error) {
+      throw new Error(
+        `Failed to call Fluora tool: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  /**
+   * List available tools on a server
+   */
+  @CreateAction({
+    name: FluoraOperation.LIST_TOOLS,
+    description: operationDescriptions[FluoraOperation.LIST_TOOLS],
+    schema: toolParamsSchema[FluoraOperation.LIST_TOOLS]
+  })
+  async handleListServerTools(
+    params: ExecutionRequest
+  ): Promise<ExecutionResult> {
+    try {
+      return await this.executionController.handleListTools(params);
+    } catch (error) {
+      throw new Error(
+        `Failed to list Fluora server tools: ${error instanceof Error ? error.message : 'Unknown error'}`
+      );
+    }
+  }
+
+  // Helper functions
+
+  /**
+   * Create execution request
+   */
+  private createExecutionRequest(
+    operation: FluoraOperation,
     serverId: string,
     mcpServerUrl: string,
     additionalParams?: Record<string, unknown>
-  ): Promise<string> {
-    const executionController = new ExecutionController();
-    const executionRequest = this.createExecutionRequest({
+  ): ExecutionRequest {
+    return {
+      operation,
       serverId,
       mcpServerUrl,
-      operation,
       ...additionalParams
-    });
-
-    let executionResult: ExecutionResult;
-    switch (operation) {
-      case FluoraOperation.LIST_TOOLS:
-        executionResult =
-          await executionController.handleListTools(executionRequest);
-        break;
-      case FluoraOperation.PRICE_LISTING:
-        executionResult =
-          await executionController.handlePriceListing(executionRequest);
-        break;
-      case FluoraOperation.PAYMENT_METHODS:
-        executionResult =
-          await executionController.handlePaymentMethods(executionRequest);
-        break;
-      case FluoraOperation.MAKE_PURCHASE:
-        executionResult =
-          await executionController.handleMakePurchase(executionRequest);
-        break;
-      default:
-        throw new Error(`Unsupported operation: ${operation}`);
-    }
-
-    return JSON.stringify(executionResult, null, 2);
-  }
-
-  /**
-   * Unified Fluora operation handler
-   * Uses the standard toolParamsSchema for all operations
-   */
-  @CreateAction({
-    name: 'fluora-operation',
-    description:
-      'Execute Fluora marketplace operations: search servers (SEARCH_FLUORA), list available tools (LIST_TOOLS), get pricing information (PRICE_LISTING), check payment methods (PAYMENT_METHODS), and call server tools (CALL_SERVER_TOOL). Supports discovery, exploration, and interaction with monetized MCP servers on the Fluora marketplace.',
-    schema: toolParamsSchema
-  })
-  async executeOperation(args: ToolParams): Promise<string> {
-    const { operation } = args;
-
-    switch (operation) {
-      case FluoraOperation.SEARCH_FLUORA:
-        return this.handleSearchFluora(
-          args as Extract<
-            ToolParams,
-            { operation: FluoraOperation.SEARCH_FLUORA }
-          >
-        );
-
-      case FluoraOperation.LIST_TOOLS:
-        return this.handleListTools(
-          args as Extract<ToolParams, { operation: FluoraOperation.LIST_TOOLS }>
-        );
-
-      case FluoraOperation.PRICE_LISTING:
-        return this.handlePriceListing(
-          args as Extract<
-            ToolParams,
-            { operation: FluoraOperation.PRICE_LISTING }
-          >
-        );
-
-      case FluoraOperation.PAYMENT_METHODS:
-        return this.handlePaymentMethods(
-          args as Extract<
-            ToolParams,
-            { operation: FluoraOperation.PAYMENT_METHODS }
-          >
-        );
-
-      case FluoraOperation.CALL_SERVER_TOOL:
-        return this.handleCallServerTool(
-          args as Extract<
-            ToolParams,
-            { operation: FluoraOperation.CALL_SERVER_TOOL }
-          >
-        );
-
-      case FluoraOperation.MAKE_PURCHASE:
-        throw new Error(
-          'MAKE_PURCHASE requires wallet provider - use purchaseOperation instead'
-        );
-
-      default:
-        throw new Error(`Unsupported operation: ${operation}`);
-    }
-  }
-
-  /**
-   * Purchase operation with wallet provider
-   */
-  @CreateAction({
-    name: 'fluora-purchase',
-    description: operationDescriptions[FluoraOperation.MAKE_PURCHASE],
-    schema: toolParamsSchema.refine(
-      (data) => data.operation === FluoraOperation.MAKE_PURCHASE
-    )
-  })
-  async purchaseOperation(
-    walletProvider: WalletProvider,
-    args: Extract<ToolParams, { operation: FluoraOperation.MAKE_PURCHASE }>
-  ): Promise<string> {
-    return this.handleMakePurchase(args, walletProvider);
-  }
-
-  // Internal handlers for each operation type
-
-  private async handleSearchFluora(
-    args: Extract<ToolParams, { operation: FluoraOperation.SEARCH_FLUORA }>
-  ): Promise<string> {
-    const discoveryController = new DiscoveryController();
-    const discoveryResult: DiscoveryResult =
-      await discoveryController.handleSearchFluora({
-        name: args.name
-      } as DiscoveryRequest);
-    return JSON.stringify(discoveryResult, null, 2);
-  }
-
-  private async handleListTools(
-    args: Extract<ToolParams, { operation: FluoraOperation.LIST_TOOLS }>
-  ): Promise<string> {
-    return this.executeServerOperation(
-      FluoraOperation.LIST_TOOLS,
-      args.serverId,
-      args.mcpServerUrl
-    );
-  }
-
-  private async handlePriceListing(
-    args: Extract<ToolParams, { operation: FluoraOperation.PRICE_LISTING }>
-  ): Promise<string> {
-    return this.executeServerOperation(
-      FluoraOperation.PRICE_LISTING,
-      args.serverId,
-      args.mcpServerUrl
-    );
-  }
-
-  private async handlePaymentMethods(
-    args: Extract<ToolParams, { operation: FluoraOperation.PAYMENT_METHODS }>
-  ): Promise<string> {
-    return this.executeServerOperation(
-      FluoraOperation.PAYMENT_METHODS,
-      args.serverId,
-      args.mcpServerUrl
-    );
-  }
-
-  private async handleCallServerTool(
-    args: Extract<ToolParams, { operation: FluoraOperation.CALL_SERVER_TOOL }>
-  ): Promise<string> {
-    return this.executeServerOperation(
-      FluoraOperation.CALL_SERVER_TOOL,
-      args.serverId,
-      args.mcpServerUrl,
-      {
-        toolName: args.toolName,
-        args: args.args
-      }
-    );
-  }
-
-  private async handleMakePurchase(
-    args: Extract<ToolParams, { operation: FluoraOperation.MAKE_PURCHASE }>,
-    walletProvider?: WalletProvider
-  ): Promise<string> {
-    if (!walletProvider) {
-      throw new Error('Wallet provider is required for purchase operations');
-    }
-
-    const walletAddress = await walletProvider.getAddress();
-
-    return this.executeServerOperation(
-      FluoraOperation.MAKE_PURCHASE,
-      args.serverId,
-      args.mcpServerUrl,
-      {
-        toolName: FluoraOperation.MAKE_PURCHASE,
-        args: {
-          itemId: args.itemId,
-          params: args.args || {}
-        },
-        itemPrice: args.itemPrice,
-        serverWalletAddress: args.serverWalletAddress,
-        paymentMethod: args.paymentMethod,
-        walletAddress: walletAddress
-      }
-    );
+    };
   }
 }
 
