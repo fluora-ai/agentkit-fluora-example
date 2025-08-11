@@ -16,6 +16,8 @@ import {
   toolParamsSchema
 } from '@fluora-ai/core';
 import { Config } from '../../config/config';
+import { FluoraSchemas, SearchServerSchema } from './schemas';
+import { z } from 'zod';
 /**
  * FluoraActionProvider - Professional integration with Fluora marketplace
  *
@@ -117,7 +119,9 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
     description: operationDescriptions[FluoraOperation.SEARCH_FLUORA],
     schema: toolParamsSchema[FluoraOperation.SEARCH_FLUORA]
   })
-  async handleSearchFluora(params: DiscoveryRequest): Promise<DiscoveryResult> {
+  async handleSearchFluora(
+    params: z.infer<typeof SearchServerSchema>
+  ): Promise<DiscoveryResult> {
     try {
       return await this.discoveryController.handleSearchFluora(params);
     } catch (error) {
