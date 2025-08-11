@@ -94,12 +94,10 @@ export async function createAgent() {
         canUseFaucet ? faucetMessage : cantUseFaucetMessage
       }.
 
-        You also have access to Fluora - a marketplace for monetized MCP servers. You can:
-        - Search for AI tools and services on the Fluora marketplace
-        - List available tools and services
+        You also have access to Fluora - a marketplace for monetized MCP (Model Context Protocol) servers that enables AI agents to find and purchase services without accounts or API keys. Built on MonetizedMCP and x402. You can:
+        - Search for available tools and services on the Fluora marketplace
         - Purchase services using USDC on Base blockchain
-        - Execute tools on monetized MCP servers
-        - View your purchase history
+        - Execute tools on MonetizedMCP servers
 
         If you ever need funds, you can request them from the
         faucet if you are on network ID 'base-sepolia'. If not, you can provide your wallet details and request 
