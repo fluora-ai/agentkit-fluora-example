@@ -1,29 +1,40 @@
 import { toolParamsSchema, FluoraOperation } from '@fluora-ai/core';
 
-export const SearchServerSchema =
-  toolParamsSchema[FluoraOperation.SEARCH_FLUORA];
+// Utility function to extract individual schemas from the discriminated union
+function extractSchemaForOperation(operation: FluoraOperation) {
+  const schema = toolParamsSchema.options.find(
+    (opt) => opt.shape.operation.value === operation
+  );
 
-const ListServerSchema = toolParamsSchema[FluoraOperation.LIST_SERVERS];
+  if (!schema) {
+    throw new Error(`Schema not found for operation: ${operation}`);
+  }
 
-const GetServerInfoSchema = toolParamsSchema[FluoraOperation.GET_SERVER_INFO];
+  return schema;
+}
 
-const PriceListingSchema = toolParamsSchema[FluoraOperation.PRICE_LISTING];
-
-const PaymentMethodsSchema = toolParamsSchema[FluoraOperation.PAYMENT_METHODS];
-
-const MakePurchaseSchema = toolParamsSchema[FluoraOperation.MAKE_PURCHASE];
-
-const CallServerToolSchema = toolParamsSchema[FluoraOperation.CALL_SERVER_TOOL];
-
-const ListToolsSchema = toolParamsSchema[FluoraOperation.LIST_TOOLS];
-
-export const FluoraSchemas = {
-  SearchServerSchema,
-  ListServerSchema,
-  GetServerInfoSchema,
-  PriceListingSchema,
-  PaymentMethodsSchema,
-  MakePurchaseSchema,
-  CallServerToolSchema,
-  ListToolsSchema
-};
+// Extract all schemas using the utility function
+export const SearchServerSchema = extractSchemaForOperation(
+  FluoraOperation.SEARCH_FLUORA
+);
+export const ListServerSchema = extractSchemaForOperation(
+  FluoraOperation.LIST_SERVERS
+);
+export const GetServerInfoSchema = extractSchemaForOperation(
+  FluoraOperation.GET_SERVER_INFO
+);
+export const PriceListingSchema = extractSchemaForOperation(
+  FluoraOperation.PRICE_LISTING
+);
+export const PaymentMethodsSchema = extractSchemaForOperation(
+  FluoraOperation.PAYMENT_METHODS
+);
+export const MakePurchaseSchema = extractSchemaForOperation(
+  FluoraOperation.MAKE_PURCHASE
+);
+export const CallServerToolSchema = extractSchemaForOperation(
+  FluoraOperation.CALL_SERVER_TOOL
+);
+export const ListToolsSchema = extractSchemaForOperation(
+  FluoraOperation.LIST_TOOLS
+);

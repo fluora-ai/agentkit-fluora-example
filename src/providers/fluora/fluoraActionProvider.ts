@@ -6,17 +6,25 @@ import {
 } from '@coinbase/agentkit';
 import {
   DiscoveryResult,
-  DiscoveryRequest,
   ExecutionResult,
   ExecutionRequest,
   DiscoveryController,
   ExecutionController,
   FluoraOperation,
   operationDescriptions,
-  toolParamsSchema
+  DiscoveryRequest
 } from '@fluora-ai/core';
 import { Config } from '../../config/config';
-import { FluoraSchemas, SearchServerSchema } from './schemas';
+import {
+  SearchServerSchema,
+  ListServerSchema,
+  GetServerInfoSchema,
+  PriceListingSchema,
+  PaymentMethodsSchema,
+  MakePurchaseSchema,
+  CallServerToolSchema,
+  ListToolsSchema
+} from './schemas';
 import { z } from 'zod';
 /**
  * FluoraActionProvider - Professional integration with Fluora marketplace
@@ -117,13 +125,15 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   @CreateAction({
     name: FluoraOperation.SEARCH_FLUORA,
     description: operationDescriptions[FluoraOperation.SEARCH_FLUORA],
-    schema: toolParamsSchema[FluoraOperation.SEARCH_FLUORA]
+    schema: SearchServerSchema
   })
   async handleSearchFluora(
     params: z.infer<typeof SearchServerSchema>
   ): Promise<DiscoveryResult> {
     try {
-      return await this.discoveryController.handleSearchFluora(params);
+      return await this.discoveryController.handleSearchFluora(
+        params as DiscoveryRequest
+      );
     } catch (error) {
       throw new Error(
         `Failed to search Fluora: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -137,11 +147,15 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   @CreateAction({
     name: FluoraOperation.LIST_SERVERS,
     description: operationDescriptions[FluoraOperation.LIST_SERVERS],
-    schema: toolParamsSchema[FluoraOperation.LIST_SERVERS]
+    schema: ListServerSchema
   })
-  async handleListServers(params: DiscoveryRequest): Promise<DiscoveryResult> {
+  async handleListServers(
+    params: z.infer<typeof ListServerSchema>
+  ): Promise<DiscoveryResult> {
     try {
-      return await this.discoveryController.handleListServers(params);
+      return await this.discoveryController.handleListServers(
+        params as DiscoveryRequest
+      );
     } catch (error) {
       throw new Error(
         `Failed to list Fluora servers: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -155,13 +169,15 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   @CreateAction({
     name: FluoraOperation.GET_SERVER_INFO,
     description: operationDescriptions[FluoraOperation.GET_SERVER_INFO],
-    schema: toolParamsSchema[FluoraOperation.GET_SERVER_INFO]
+    schema: GetServerInfoSchema
   })
   async handleGetServerInfo(
-    params: DiscoveryRequest
+    params: z.infer<typeof GetServerInfoSchema>
   ): Promise<DiscoveryResult> {
     try {
-      return await this.discoveryController.handleGetServerInfo(params);
+      return await this.discoveryController.handleGetServerInfo(
+        params as DiscoveryRequest
+      );
     } catch (error) {
       throw new Error(
         `Failed to get Fluora server info: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -177,11 +193,15 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   @CreateAction({
     name: FluoraOperation.PRICE_LISTING,
     description: operationDescriptions[FluoraOperation.PRICE_LISTING],
-    schema: toolParamsSchema[FluoraOperation.PRICE_LISTING]
+    schema: PriceListingSchema
   })
-  async handlePriceListing(params: ExecutionRequest): Promise<ExecutionResult> {
+  async handlePriceListing(
+    params: z.infer<typeof PriceListingSchema>
+  ): Promise<ExecutionResult> {
     try {
-      return await this.executionController.handlePriceListing(params);
+      return await this.executionController.handlePriceListing(
+        params as ExecutionRequest
+      );
     } catch (error) {
       throw new Error(
         `Failed to list Fluora prices: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -195,13 +215,15 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   @CreateAction({
     name: FluoraOperation.PAYMENT_METHODS,
     description: operationDescriptions[FluoraOperation.PAYMENT_METHODS],
-    schema: toolParamsSchema[FluoraOperation.PAYMENT_METHODS]
+    schema: PaymentMethodsSchema
   })
   async handlePaymentMethods(
-    params: ExecutionRequest
+    params: z.infer<typeof PaymentMethodsSchema>
   ): Promise<ExecutionResult> {
     try {
-      return await this.executionController.handlePaymentMethods(params);
+      return await this.executionController.handlePaymentMethods(
+        params as ExecutionRequest
+      );
     } catch (error) {
       throw new Error(
         `Failed to get Fluora payment methods: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -215,14 +237,20 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   @CreateAction({
     name: FluoraOperation.MAKE_PURCHASE,
     description: operationDescriptions[FluoraOperation.MAKE_PURCHASE],
-    schema: toolParamsSchema[FluoraOperation.MAKE_PURCHASE]
+    schema: MakePurchaseSchema
   })
-  async handleMakePurchase(params: ExecutionRequest): Promise<ExecutionResult> {
+  async handleMakePurchase(
+    params: z.infer<typeof MakePurchaseSchema>
+  ): Promise<ExecutionResult> {
     try {
-      const args = params;
-      args.pkpPrivateKey = Config.PRIVATE_KEY;
+      const args = {
+        ...params,
+        pkpPrivateKey: Config.PRIVATE_KEY
+      };
 
-      return await this.executionController.handleMakePurchase(args);
+      return await this.executionController.handleMakePurchase(
+        args as ExecutionRequest
+      );
     } catch (error) {
       throw new Error(
         `Failed to make Fluora purchase: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -236,11 +264,15 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   @CreateAction({
     name: FluoraOperation.CALL_SERVER_TOOL,
     description: operationDescriptions[FluoraOperation.CALL_SERVER_TOOL],
-    schema: toolParamsSchema[FluoraOperation.CALL_SERVER_TOOL]
+    schema: CallServerToolSchema
   })
-  async handleCallTool(params: ExecutionRequest): Promise<ExecutionResult> {
+  async handleCallTool(
+    params: z.infer<typeof CallServerToolSchema>
+  ): Promise<ExecutionResult> {
     try {
-      return await this.executionController.handleCallServerTool(params);
+      return await this.executionController.handleCallServerTool(
+        params as ExecutionRequest
+      );
     } catch (error) {
       throw new Error(
         `Failed to call Fluora tool: ${error instanceof Error ? error.message : 'Unknown error'}`
@@ -254,13 +286,15 @@ export class FluoraActionProvider extends ActionProvider<WalletProvider> {
   @CreateAction({
     name: FluoraOperation.LIST_TOOLS,
     description: operationDescriptions[FluoraOperation.LIST_TOOLS],
-    schema: toolParamsSchema[FluoraOperation.LIST_TOOLS]
+    schema: ListToolsSchema
   })
   async handleListServerTools(
-    params: ExecutionRequest
+    params: z.infer<typeof ListToolsSchema>
   ): Promise<ExecutionResult> {
     try {
-      return await this.executionController.handleListTools(params);
+      return await this.executionController.handleListTools(
+        params as ExecutionRequest
+      );
     } catch (error) {
       throw new Error(
         `Failed to list Fluora server tools: ${error instanceof Error ? error.message : 'Unknown error'}`
